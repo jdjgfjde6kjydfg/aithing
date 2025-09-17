@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Mini Clash Royale vs AI</title>
+  <style>
+    body { margin: 0; background: #2c3e50; overflow: hidden; }
+    canvas { background: #34495e; display: block; margin: 0 auto; }
+  </style>
+</head>
+<body>
+<canvas id="game" width="800" height="400"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let playerTower = { x: 50, y: 150, hp: 100 };
+let enemyTower = { x: 720, y: 150, hp: 100 };
+let units = [];
+let gameOver = false;
+
+class Unit {
+  constructor(x, y, side) {
+    this.x = x;
+    this.y = y;
+    this.hp = 20;
+    this.side = side; // "player" or "enemy"
+    this.speed = side === "player" ? 1 : -1;
+  }
+  update() {
+    if (gameOver) return;
+
+    if (this.side === "player" && this.x < enemyTower.x - 30) this.x += this.speed;
+    else if (this.side === "enemy" && this.x > playerTower.x + 30) this.x += this.speed;
+    else this.attackTower();
+  }
+  attackTower() {
+    if (this.side === "player") enemyTower.hp -= 0.05;
+    else playerTower.hp -= 0.05;
+  }
+  draw() {
+    ctx.fillStyle = this.side === "player" ? "blue" : "red";
+    ctx.fillRect(this.x, this.y, 20, 20);
+  }
+}
+
+function spawnUnit(side) {
+  if (side === "player") units.push(new Unit(playerTower.x + 40, 180, "player"));
+  else units.push(new Unit(enemyTower.x - 40, 180, "enemy"));
+}
+
+// --- Simple AI ---
+function enemyAI() {
+  if (gameOver) return;
+  let count = Math.random() < 0.3 ? 2 : 1; // sometimes 2 units
+  for (let i = 0; i < count; i++) {
+    spawnUnit("enemy");
+  }
+  setTimeout(enemyAI, 1500 + Math.random() * 2000); // 1.5–3.5 sec interval
+}
+enemyAI();
+
+// Player spawns units by clicking
+canvas.addEventListener("click", () => {
+  if (!gameOver) spawnUnit("player");
+});
+
+function checkGameOver() {
+  if (playerTower.hp <= 0) {
+    gameOver = true;
+    alert("❌ You Lose! The AI destroyed your tower.");
+  }
+  if (enemyTower.hp <= 0) {
+    gameOver = true;
+    alert("🎉 You Win! You destroyed the enemy tower.");
+  }
+}
+
+function gameLoop() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Draw towers
+  ctx.fillStyle = "blue";
+  ctx.fillRect(playerTower.x, playerTower.y, 30, 100);
+  ctx.fillStyle = "red";
+  ctx.fillRect(enemyTower.x, enemyTower.y, 30, 100);
+
+  // Draw HP
+  ctx.fillStyle = "white";
+  ctx.font = "16px Arial";
+  ctx.fillText("Player HP: " + Math.max(0, Math.floor(playerTower.hp)), 20, 20);
+  ctx.fillText("Enemy HP: " + Math.max(0, Math.floor(enemyTower.hp)), 650, 20);
+
+  // Update units
+  for (let u of units) {
+    u.update();
+    u.draw();
+  }
+
+  checkGameOver();
+  requestAnimationFrame(gameLoop);
+}
+gameLoop();
+</script>
+</body>
+</html>
